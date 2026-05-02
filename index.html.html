@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Power Up Reflection!</title>
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+            --bg: #F7FFF7;
+            --card-border: #4ECDC4;
+            --text-color: #2F3E46;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Comic Sans MS", "Chalkboard SE", "Comic Neue", sans-serif;
+            cursor: pointer;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 8px 0 #d8e6e5, 0 15px 30px rgba(0,0,0,0.1);
+            border: 6px solid var(--card-border);
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .screen { display: none; animation: slideIn 0.3s ease-out; }
+        .screen.active { display: block; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        h1 { color: var(--primary); font-size: 2.2rem; margin-bottom: 5px; }
+        h2 { font-size: 1.5rem; margin-bottom: 15px; }
+
+        input[type="text"] {
+            padding: 18px;
+            font-size: 1.2rem;
+            border: 3px solid var(--card-border);
+            border-radius: 20px;
+            width: 90%;
+            margin: 20px 0;
+            text-align: center;
+            outline: none;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 45px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            box-shadow: 0 6px 0 #d63031;
+            transition: 0.1s;
+            margin-top: 10px;
+        }
+
+        .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #d63031; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+
+        .card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 15px;
+            border: 3px solid #eee;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+
+        .card.selected, .opt-btn.selected {
+            background: var(--accent) !important;
+            border-color: var(--primary) !important;
+            transform: scale(1.03);
+        }
+
+        .opt-btn {
+            display: block;
+            width: 100%;
+            background: white;
+            border: 3px solid var(--secondary);
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        /* Results Screen */
+        #summary-box {
+            text-align: left;
+            background: #f0fdfa;
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px dashed var(--secondary);
+            margin: 20px 0;
+        }
+
+        .res-q { font-weight: bold; color: var(--primary); margin-top: 10px; font-size: 0.9rem; }
+        .res-a { color: #333; margin-bottom: 5px; background: white; padding: 5px 10px; border-radius: 10px; }
+
+        #canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 100; }
+        #controls { position: absolute; top: 15px; right: 15px; }
+        .icon-btn { background: white; border: 2px solid var(--secondary); border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; }
+
+        @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <button class="icon-btn" onclick="toggleMusic()" id="music-icon">🎵</button>
+    </div>
+    
+    <canvas id="canvas"></canvas>
+
+    <audio id="snd-click" preload="auto" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+    <audio id="snd-win" preload="auto" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+    <audio id="bgm" loop src="https://assets.mixkit.co/music/preview/mixkit-funny-puzzler-343.mp3"></audio>
+
+    <div id="game-container">
+        <div id="screen-welcome" class="screen active">
+            <h1>Language Power Up! 🚀</h1>
+            <p>Ready to reflect on Week 2?</p>
+            <p><b>Enter your name:</b></p>
+            <input type="text" id="p-name" placeholder="Type here..." maxlength="15">
+            <br>
+            <button class="btn" onclick="startGame()">Start Game</button>
+        </div>
+
+        <div id="screen-activities" class="screen">
+            <h2>Favorite Activities? 🏀</h2>
+            <p>Choose up to 3:</p>
+            <div class="grid">
+                <div class="card" onclick="multiSelect(this, 'act')">Day 1: Habitat Slam Dunk</div>
+                <div class="card" onclick="multiSelect(this, 'act')">Day 2: Spin the Wheel</div>
+                <div class="card" onclick="multiSelect(this, 'act')">Day 3: Catch the Fish!</div>
+                <div class="card" onclick="multiSelect(this, 'act')">Day 4: Secret Code</div>
+                <div class="card" onclick="multiSelect(this, 'act')">Day 5: Around the Sun</div>
+                <div class="card" onclick="multiSelect(this, 'act')">Day 6: Town (Speaking)</div>
+                <div class="card" onclick="multiSelect(this, 'act')">Day 7: Town (Listening)</div>
+            </div>
+            <button class="btn" onclick="next('screen-enjoyment')">Next</button>
+        </div>
+
+        <div id="screen-enjoyment" class="screen">
+            <h2>Did you enjoy it? 😄</h2>
+            <button class="opt-btn" onclick="saveSingle('Enjoyment', 'I loved it!', 'screen-difficulty')">😄 I loved it!</button>
+            <button class="opt-btn" onclick="saveSingle('Enjoyment', 'It was fun!', 'screen-difficulty')">😊 It was fun!</button>
+            <button class="opt-btn" onclick="saveSingle('Enjoyment', 'It was okay', 'screen-difficulty')">😐 It was okay</button>
+        </div>
+
+        <div id="screen-difficulty" class="screen">
+            <h2>Was it easy or hard? 👍</h2>
+            <button class="opt-btn" onclick="saveSingle('Difficulty', 'Easy', 'screen-more')">👍 Easy</button>
+            <button class="opt-btn" onclick="saveSingle('Difficulty', 'Just right', 'screen-more')">🙂 Just right</button>
+            <button class="opt-btn" onclick="saveSingle('Difficulty', 'A bit difficult', 'screen-more')">😅 A bit difficult</button>
+        </div>
+
+        <div id="screen-more" class="screen">
+            <h2>More games like this? 🎮</h2>
+            <button class="opt-btn" onclick="saveSingle('More Games', 'YES 👍', 'screen-improve')">YES 👍</button>
+            <button class="opt-btn" onclick="saveSingle('More Games', 'NO 👎', 'screen-improve')">NO 👎</button>
+        </div>
+
+        <div id="screen-improve" class="screen">
+            <h2>Make games better? 🛠️</h2>
+            <p>Choose up to 3:</p>
+            <button class="opt-btn" onclick="multiSelect(this, 'imp')">Add more games 🎮</button>
+            <button class="opt-btn" onclick="multiSelect(this, 'imp')">Give more time ⏰</button>
+            <button class="opt-btn" onclick="multiSelect(this, 'imp')">Make it easier 🙂</button>
+            <button class="opt-btn" onclick="multiSelect(this, 'imp')">Make it more challenging 💪</button>
+            <button class="opt-btn" onclick="multiSelect(this, 'imp')">Add more fun sounds/music 🎵</button>
+            <br>
+            <button class="btn" onclick="finishGame()">Finish! 🎉</button>
+        </div>
+
+        <div id="screen-celebration" class="screen">
+            <h1 id="celebration-title">Great job! 🎉</h1>
+            <p>Thank you for participating. I’m so proud of you!</p>
+            <p>Your effort means a lot!</p>
+            <p>We will try to create more fun and exciting activities for you.</p>
+            <p><b>Let’s keep learning fun and enjoyable together!</b></p>
+            <button class="btn" onclick="showResults()">See My Answers</button>
+        </div>
+
+        <div id="screen-results" class="screen">
+            <h2>📸 Your Summary</h2>
+            <div id="summary-box"></div>
+            <p>Please take a screenshot and send it to your teacher! 📸</p>
+            <p>Great job, <span class="user-name-span"></span>!</p>
+            <button class="btn" onclick="location.reload()">Restart</button>
+        </div>
+    </div>
+
+    <script>
+        let userData = { name: "", act: [], Enjoyment: "", Difficulty: "", "More Games": "", imp: [] };
+        let musicPlaying = false;
+
+        const clickSnd = document.getElementById('snd-click');
+        const winSnd = document.getElementById('snd-win');
+        const bgmSnd = document.getElementById('bgm');
+
+        function playClick() {
+            clickSnd.pause();
+            clickSnd.currentTime = 0;
+            clickSnd.play().catch(e => console.log("Sound interaction required"));
+        }
+
+        function toggleMusic() {
+            musicPlaying = !musicPlaying;
+            musicPlaying ? bgmSnd.play() : bgmSnd.pause();
+            document.getElementById('music-icon').innerText = musicPlaying ? "⏸️" : "🎵";
+        }
+
+        function startGame() {
+            userData.name = document.getElementById('p-name').value || "Learner";
+            playClick();
+            if(!musicPlaying) toggleMusic();
+            next('screen-activities');
+        }
+
+        function multiSelect(el, key) {
+            playClick();
+            const val = el.innerText;
+            if (el.classList.contains('selected')) {
+                el.classList.remove('selected');
+                userData[key] = userData[key].filter(i => i !== val);
+            } else if (userData[key].length < 3) {
+                el.classList.add('selected');
+                userData[key].push(val);
+            }
+        }
+
+        function saveSingle(key, val, nextId) {
+            playClick();
+            userData[key] = val;
+            next(nextId);
+        }
+
+        function next(id) {
+            playClick();
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function finishGame() {
+            winSnd.play();
+            document.getElementById('celebration-title').innerText = `Great job, ${userData.name}! 🎉`;
+            next('screen-celebration');
+            launchConfetti();
+        }
+
+        function showResults() {
+            playClick();
+            document.querySelectorAll('.user-name-span').forEach(e => e.innerText = userData.name);
+            const box = document.getElementById('summary-box');
+            box.innerHTML = `<div class="res-q">Name:</div><div class="res-a">${userData.name}</div>`;
+            
+            const fields = [
+                {q: "Activities Liked", a: userData.act},
+                {q: "Enjoyment", a: userData.Enjoyment},
+                {q: "Difficulty", a: userData.Difficulty},
+                {q: "Want More Games?", a: userData["More Games"]},
+                {q: "Improvements", a: userData.imp}
+            ];
+
+            fields.forEach(f => {
+                const answer = Array.isArray(f.a) ? f.a.join(", ") : f.a;
+                box.innerHTML += `<div class="res-q">${f.q}:</div><div class="res-a">${answer || "None chosen"}</div>`;
+            });
+
+            next('screen-results');
+        }
+
+        function launchConfetti() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let bits = [];
+            for(let i=0; i<100; i++) bits.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height-canvas.height, s:Math.random()*8+4, c:`hsl(${Math.random()*360},80%,60%)`, v:Math.random()*3+2});
+            function draw() {
+                ctx.clearRect(0,0,canvas.width, canvas.height);
+                bits.forEach(b => { ctx.fillStyle=b.c; ctx.fillRect(b.x,b.y,b.s,b.s); b.y+=b.v; if(b.y>canvas.height) b.y=-10; });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+    </script>
+</body>
+</html>
